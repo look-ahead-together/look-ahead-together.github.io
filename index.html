@@ -121,6 +121,7 @@ table.data tr.ours td { color: var(--accent-ink); } table.data tr.ours td.name {
 .tablewrap { overflow-x: auto; }
 pre.bib { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; font-family: var(--font-mono); font-size: 13px; line-height: 1.5; overflow-x: auto; margin: 14px 0 0; white-space: pre; }
 footer { border-top: 1px solid var(--line); margin-top: 48px; padding-block: 28px 48px; color: var(--muted); font-size: 14px; }
+#less-motion button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 footer .wide { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; }
 details.fold { margin-top: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 0 16px; }
 details.fold > summary { cursor: pointer; padding: 12px 0; font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--muted); list-style: none; }
@@ -144,6 +145,7 @@ details.abstract > p { margin: 0 0 14px; color: var(--muted); max-width: 80ch; }
 .pr-ev i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; } .pr-ev time { font-family: var(--font-mono); font-size: 12px; color: var(--muted); margin-left: 2px; }
 .pr-toggle { position: absolute; right: 10px; bottom: 10px; width: 32px; height: 32px; border-radius: 50%; border: 0; padding: 0; background: rgba(10,12,15,.55); cursor: pointer; opacity: .75; } .pr-toggle:hover { opacity: 1; }
 .pr-toggle::before { content: ""; position: absolute; left: 12px; top: 10px; width: 3px; height: 12px; border-inline: 3px solid #fff; } .pr-toggle[data-on="0"]::before { left: 12px; width: 0; border-inline: 0; border-block: 6px solid transparent; border-left: 10px solid #fff; height: 0; }
+.pr-toggle.all { width: auto; padding: 0 14px 0 30px; border-radius: 999px; background: rgba(10,12,15,.72); opacity: 1; } .pr-toggle.all span { color: #fff; font: 700 13px/32px var(--font-display); }   /* the system asks for less motion */
 .pr-say { font-size: 17px; line-height: 1.4; margin: -4px 0 10px; }
 .pair + .pair-bar { margin: 12px 0 0; }
 .pr-mk svg { position: absolute; inset: 0; width: 100%; height: 100%; } .pr-mk line { stroke: #fff; stroke-width: 2; vector-effect: non-scaling-stroke; opacity: .85; }
@@ -332,7 +334,7 @@ figure.full > figcaption, figure.ctl > figcaption { max-width: none; display: fl
 }</pre>
 </div></section>
 
-<footer><div class="wide"><span>Project page for the ICLR 2027 paper. All experiments are in simulation.</span><span>National Taiwan University · NVIDIA · <a href="#top">Back to top</a></span></div></footer>
+<footer><div class="wide"><span>Project page for the ICLR 2027 paper. All experiments are in simulation.</span><span>National Taiwan University · NVIDIA · <a href="#top">Back to top</a><span id="less-motion" hidden> · <button type="button">Stop animations</button></span></span></div></footer>
 
 <script src="figures.js"></script>
 <script src="figure-motion.js"></script>
@@ -346,7 +348,10 @@ figure.full > figcaption, figure.ctl > figcaption { max-width: none; display: fl
   const $ = (id) => document.getElementById(id), f1 = (v) => (Math.round(v * 10) / 10).toFixed(1), clamp = (v) => Math.max(0, Math.min(1, v));
   // Motion: on unless the system asks for less; ?motion=1 forces it on, ?t=<ms> freezes the page for a screenshot.
   const q = new URLSearchParams(location.search);
-  const MOTION = !q.has('t') && (q.get('motion') === '1' || !matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // A visitor whose system asks for less can turn it on with the play button of the first clip; the browser remembers it.
+  const LESS = matchMedia('(prefers-reduced-motion: reduce)').matches, KEY = 'animations';
+  const saved = (v) => { try { if (v === undefined) return localStorage.getItem(KEY) === 'on'; if (v) localStorage.setItem(KEY, 'on'); else localStorage.removeItem(KEY); } catch (e) { return false; } return true; };
+  const MOTION = !q.has('t') && (q.get('motion') === '1' || !LESS || saved());
   if (MOTION) document.documentElement.classList.add('motion-ok');
   const onFirstView = (node, fn, th) => { if (!MOTION) return; const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); fn(); } }, { threshold: th || 0.3 }); io.observe(node); };
 
@@ -445,6 +450,11 @@ figure.full > figcaption, figure.ctl > figcaption { max-width: none; display: fl
     const top = window.LookAhead.build($('clip-hero'));
     window.PAPER['clip-hero'] = window.PairedRollouts.mount(top.screen, { motion: MOTION, bare: true, hold: 0, rest: 12.51, onpaint: top.paint, sides: [{ ...clip('look-ahead'), dur: 16.6, ok: true, end: '',
       label: 'Three robot arms at one table, two raising a camera and the third an object. The recording stops several times: blue figures show where all three robots, the camera and the object will be 0.4 seconds later, then each robot moves there.' }] });
+  }
+  if (LESS && !q.has('t') && q.get('motion') !== '1') {
+    const b = MOTION ? $('less-motion') : document.querySelector('#clip-hero .pr-toggle');
+    if (MOTION) b.hidden = false; else { b.classList.add('all'); b.innerHTML = '<span id="play-all">Play animations</span>'; b.setAttribute('aria-labelledby', 'play-all'); }
+    b.addEventListener('click', (e) => { if (saved(!MOTION)) { e.stopImmediatePropagation(); location.reload(); } }, true);
   }
   window.PAPER['wall-tasks'] = window.RolloutWall.mount($('wall-tasks'), { motion: MOTION, bar: $('wall-tasks-ctl'), clips: WALL.map(([name, file]) => { const k = TASKS.indexOf(name); return { ...clip(file), name, sub: `${ROBOTS[k]} robots · ${f1(SAME.v[k])}% → ${f1(OURS.v[k])}%`, label: WHAT[k] }; }) });
   Object.entries(ROLLOUTS).forEach(([id, r]) => { window.PAPER[id] = window.PairedRollouts.mount($(id), Object.assign({ motion: MOTION }, r)); });
