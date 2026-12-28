@@ -67,7 +67,7 @@ img { max-width: 100%; height: auto; display: block; }
 .muted { color: var(--muted); } .small { font-size: 14px; }
 nav.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: color-mix(in oklab, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding-inline: max(16px, env(safe-area-inset-left, 0px)); }
 nav.top .wide { display: flex; align-items: center; gap: 18px; padding-block: 10px; overflow-x: auto; scrollbar-width: none; }
-nav.top .brand { font-family: var(--font-display); font-weight: 800; white-space: nowrap; }
+nav.top .brand { font-family: var(--font-display); font-weight: 800; font-size: inherit; color: inherit; white-space: nowrap; }
 nav.top a { text-decoration: none; font-size: 14px; color: var(--muted); white-space: nowrap; }
 nav.top a:hover, nav.top a:focus-visible { color: var(--fg); }
 
@@ -215,7 +215,7 @@ figure.full > figcaption, figure.ctl > figcaption { max-width: none; display: fl
 <body id="top">
 
 <nav class="top" aria-label="Sections"><div class="wide">
-  <span class="brand">Look Ahead Together, Act Locally</span>
+  <a class="brand" href="https://look-ahead-together.github.io/">Look Ahead Together, Act Locally</a>
   <a href="#problem">Problem</a><a href="#idea">Idea</a><a href="#method">Method</a><a href="#results">Results</a><a href="#ablation">Ablation</a><a href="#swap">Swap</a><a href="#bibtex">BibTeX</a>
 </div></nav>
 
@@ -546,6 +546,8 @@ figure.full > figcaption, figure.ctl > figcaption { max-width: none; display: fl
   }
 
   /* ================= bibtex copy ================= */
+  /* the name at the left of the bar goes back to the start and to the plain address, without loading the page again; in a new tab it is a link */
+  document.querySelector('nav.top .brand').addEventListener('click', (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); scrollTo(0, 0); if (location.hash) history.pushState(null, '', location.pathname + location.search); });
   $('copy-bib').addEventListener('click', () => {
     const note = $('copy-note'), pre = $('bib'), done = () => { note.textContent = 'Copied'; setTimeout(() => { note.textContent = ''; }, 1600); };
     const fallback = () => { const r = document.createRange(); r.selectNodeContents(pre); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); note.textContent = 'Selected: press Ctrl/Cmd+C'; };
