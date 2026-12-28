@@ -82,6 +82,7 @@ header.hero .sub { font-size: clamp(19px, 2.4vw, 26px); font-weight: 700; line-h
 header.hero .lede { margin-top: 16px; font-size: 18px; color: var(--muted); }
 .authors { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; }
 .authors .name { font-weight: 600; } .authors sup { color: var(--muted); font-size: .7em; }
+.authors .pair { display: flex; flex-wrap: wrap; gap: 4px 18px; }   /* the two who advised stay on one line */
 .authors a { text-decoration: none; } .authors a:hover, .authors a:focus-visible { color: var(--accent); }
 .affil { margin-top: 4px; color: var(--muted); font-size: 14px; }
 .logos { margin-top: 8px; display: flex; align-items: center; gap: 22px; } .logos img { display: block; width: auto; height: 50px; } .logos .nv { height: 30px; } .logos + .buttons { margin-top: 12px; }   /* NVIDIA: at least 15 px high, the height of its n clear on every side */
@@ -230,7 +231,7 @@ figure.full > figcaption, figure.ctl > figcaption { max-width: none; display: fl
     <figure class="hero-clip"><div id="clip-hero"></div>
     <figcaption>Three robots stack three cubes in turn (simulation, speed varies). Blue: the same recording 0.4 s later, as far ahead as the Brain learns to look.</figcaption></figure>
     <div class="authors">
-      <span class="name">Yu-Yang Sheng<sup>1</sup></span><span class="name">Chang-Hsun Wu<sup>1</sup></span><span class="name">Kuei-Chun Wang<sup>1</sup></span><span class="name">Hung-Kai Chung<sup>1</sup></span><span class="name"><a href="https://research.nvidia.com/labs/twn/author/sheng-yu-huang/">Sheng-Yu Huang</a><sup>2</sup></span><span class="name"><a href="https://jasper0314-huang.github.io/">Chi-Pin Huang</a><sup>2†</sup></span><span class="name"><a href="https://vllab.ee.ntu.edu.tw/ycwang.html">Yu-Chiang Frank Wang</a><sup>1,2†</sup></span>
+      <span class="name">Yu-Yang Sheng<sup>1</sup></span><span class="name">Chang-Hsun Wu<sup>1</sup></span><span class="name">Kuei-Chun Wang<sup>1</sup></span><span class="name">Hung-Kai Chung<sup>1</sup></span><span class="name"><a href="https://research.nvidia.com/labs/twn/author/sheng-yu-huang/">Sheng-Yu Huang</a><sup>2</sup></span><span class="pair"><span class="name"><a href="https://jasper0314-huang.github.io/">Chi-Pin Huang</a><sup>2†</sup></span><span class="name"><a href="https://vllab.ee.ntu.edu.tw/ycwang.html">Yu-Chiang Frank Wang</a><sup>1,2†</sup></span></span>
     </div>
     <p class="affil"><sup>1</sup> National Taiwan University &nbsp;·&nbsp; <sup>2</sup> NVIDIA &nbsp;·&nbsp; <span class="nw"><sup>†</sup> Equal advising</span></p>
     <div class="logos"><img src="media/logo-ntu.svg" width="69" height="69" alt="National Taiwan University emblem"><img class="nv" src="media/logo-nvidia.svg" width="109" height="21" alt="NVIDIA logo"></div>
