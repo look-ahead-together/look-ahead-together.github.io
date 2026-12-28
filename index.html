@@ -170,9 +170,10 @@ details.abstract > p { margin: 0 0 14px; color: var(--muted); max-width: 80ch; }
 .la-brain { position: absolute; left: 50%; top: 0; transform: translateX(-50%); display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 16px; border-radius: 10px; border: 2px solid #087fff; background: color-mix(in oklab, #087fff calc(var(--on, 0) * 100%), #cfe6fd); color: color-mix(in oklab, #fff calc(var(--on, 0) * 100%), #080c49); box-shadow: 0 0 calc(var(--on, 0) * 26px) rgba(8,127,255,.75); font: 800 16px/1 var(--font-display); white-space: nowrap; }
 .la-brain svg { fill: currentColor; stroke: currentColor; stroke-width: 1.4; }
 .la-pol { position: absolute; z-index: 2; bottom: -13px; transform: translateX(-50%) scale(calc(1 + .07 * var(--on, 0))); height: 27px; padding: 0 10px; border-radius: 7px; border: 2px solid var(--c); background: color-mix(in oklab, var(--c) calc(var(--on, 0) * 100%), #fff6d9); color: color-mix(in oklab, #fff calc(var(--on, 0) * 100%), #080c49); font: 700 13px/23px var(--font-display); white-space: nowrap; transition: transform .16s, background .16s, color .16s; }
-.la-scr .pr-scr::before { content: "0.4 s from now"; position: absolute; z-index: 1; left: 12px; bottom: 12px; font: 700 14px/1 var(--font-display); color: #fff; background: #087fff; padding: 8px 12px; border-radius: 8px; opacity: 0; transition: opacity .15s; } [data-tag="1"] .la-scr .pr-scr::before { opacity: 1; }
+.la-view { position: relative; } .la-scr .pr-scr { aspect-ratio: 1280 / 656; }
+.la-tags { position: absolute; z-index: 1; left: 12px; bottom: 12px; display: flex; gap: 8px; margin: 0; pointer-events: none; } .la-tags span { font: 700 14px/1 var(--font-display); font-variant-numeric: tabular-nums; padding: 8px 12px; border-radius: 8px; background: #fff; color: #080c49; white-space: nowrap; opacity: 0; transition: opacity .15s; } .la-tags span:last-child { background: #087fff; color: #fff; } .la-tags .on { opacity: 1; }
 .la-ph { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; } .la-ph span { font: 800 17px/1.2 var(--font-display); padding: 8px 0 0; border-top: 4px solid color-mix(in oklab, var(--k) calc(var(--on, 0) * 100%), var(--line)); color: color-mix(in oklab, var(--fg) calc(var(--on, 0) * 100%), var(--faint)); transition: color .16s, border-color .16s; } .la-ph span:first-child { --k: #087fff; } .la-ph span:last-child { --k: var(--accent); }
-@media (max-width: 700px) { .la-top { height: 80px; } .la-brain { height: 36px; font-size: 15px; } .la-pol { font-size: 12px; padding: 0 7px; } .la-ph span { font-size: 15px; } .la-scr .pr-scr::before { font-size: 13px; left: 8px; bottom: 8px; padding: 7px 10px; } }
+@media (max-width: 700px) { .la-top { height: 80px; } .la-brain { height: 36px; font-size: 15px; } .la-pol { font-size: 12px; padding: 0 7px; } .la-ph span { font-size: 15px; } .la-tags { left: 8px; bottom: 8px; gap: 6px; } .la-tags span { font-size: 13px; padding: 7px 10px; } }
 
 /* ---- charts: every bar on the same 0 to 100% track, its value beside it ---- */
 .hb { position: relative; height: var(--h, 18px); margin-right: 46px; border-radius: 3px; background: color-mix(in oklab, var(--surface-2) 62%, transparent); }
@@ -226,7 +227,7 @@ figure.full > figcaption, figure.ctl > figcaption { max-width: none; display: fl
     <p class="sub">Learning a Shared Predictive Brain for Multi-Robot Manipulation</p>
     <p class="lede">One shared Brain sees what every robot sees, looks ahead for the whole team and guides each robot. Each robot still acts with its own policy, from its own view.</p>
     <figure class="hero-clip"><div id="clip-hero"></div>
-    <figcaption>Two robots raise a camera, a third raises an object (simulation, slowed down). Blue: the same recording 0.4 s later, as far ahead as the Brain learns to look.</figcaption></figure>
+    <figcaption>Three robots stack three cubes in turn (simulation, speed varies). Blue: the same recording 0.4 s later, as far ahead as the Brain learns to look.</figcaption></figure>
     <div class="authors">
       <span class="name">Yu-Yang Sheng<sup>1</sup></span><span class="name">Chang-Hsun Wu<sup>1</sup></span><span class="name">Kuei-Chun Wang<sup>1</sup></span><span class="name">Hung-Kai Chung<sup>1</sup></span><span class="name">Sheng-Yu Huang<sup>2</sup></span><span class="name">Chi-Pin Huang<sup>2†</sup></span><span class="name">Yu-Chiang Frank Wang<sup>1,2†</sup></span>
     </div>
@@ -269,9 +270,9 @@ figure.full > figcaption, figure.ctl > figcaption { max-width: none; display: fl
 </div></section>
 
 <section id="results"><div class="wide">
-  <div class="head"><div class="eyebrow">04 · Results</div><h2>Ahead of separate and joint policies on two benchmarks.</h2></div>
+  <div class="head"><div class="eyebrow">04 · Results</div><h2>Ahead of separate and joint baselines on two benchmarks.</h2></div>
   <h3>RoboFactory</h3>
-  <p class="lead">Six tasks, two to four robots: <b>86.8%</b> on average, ahead of every published method on each task. The Brain adds most when cubes are stacked in turn: <span class="nw">7.3% → 80.8%</span> with two robots, <span class="nw">43.9% → 85.4%</span> with three.</p>
+  <p class="lead">Six tasks, two to four robots: <b>86.8%</b> on average, ahead of every published baseline on each task. The Brain adds most when cubes are stacked in turn: <span class="nw">7.3% → 80.8%</span> with two robots, <span class="nw">43.9% → 85.4%</span> with three.</p>
   <figure>
     <div class="toolbar"><div class="legend" id="main-legend"></div><span class="spacer"></span><span id="main-tabs"></span></div>
     <div class="frame"><div id="main-chart"></div><div id="main-table" class="tablewrap" hidden></div></div>
@@ -279,8 +280,6 @@ figure.full > figcaption, figure.ctl > figcaption { max-width: none; display: fl
   </figure>
   <figure class="ctl"><div class="frame" id="wall-tasks"></div>
   <figcaption><span>Ours on all six tasks, one selected successful episode each (simulation, real time). Numbers: success rate without the Brain → with it. Click one to enlarge it.</span><span class="fig-ctl" id="wall-tasks-ctl"></span></figcaption></figure>
-  <figure><div class="frame" id="pair-stack"></div>
-  <figcaption>Three Robots Stack Cube: green goes on blue, then red on green. Two complete episodes at the same elapsed time. This baseline is trained from scratch; the blue bars above are pretrained.</figcaption></figure>
   <h3>RoboTwin 2.0</h3>
   <p class="lead">Four tasks, two arms treated as two robots: <b>73.5%</b> on average. The Brain helps on every task, most on Handover Block: <span class="nw">42% → 77%</span>.</p>
   <figure>
@@ -295,8 +294,8 @@ figure.full > figcaption, figure.ctl > figcaption { max-width: none; display: fl
 </div></section>
 
 <section id="ablation"><div class="wide">
-  <div class="head"><div class="eyebrow">05 · Ablation</div><h2>For stacking, seeing every view is not enough. The Brain has to look ahead.</h2>
-  <p class="lead">Trained on the present scene, a Brain that sees every view stacks two cubes in 10% of episodes. Trained to look 0.4 s ahead, 80.8%. On Lift Barrier, Place Food and Camera Alignment the two are within 2 points.</p></div>
+  <div class="head"><div class="eyebrow">05 · Ablation</div><h2>Seeing every view is not enough. The Brain has to look ahead.</h2>
+  <p class="lead">Trained on the present scene, a Brain that sees every view averages 68.0% over the six tasks. Trained to look 0.4 s ahead, 86.8%. It has to see the views together, too: with one view at a time, four-robot Take Photo drops from <span class="nw">78.6% to 60%</span>.</p></div>
   <figure><div class="frame"><div class="ladder" id="abl-ladder"></div></div>
   <figcaption>Success rate (%). Three training runs of 300 episodes per task; the Brain trained on the present scene, 100 episodes per task.</figcaption></figure>
   <figure><div class="frame" id="pair-ahead"></div>
@@ -411,12 +410,9 @@ figure.full > figcaption, figure.ctl > figcaption { max-width: none; display: fl
       { ...clip('lift-ours'), who: 'Guided by one shared Brain', sub: TEAM, ours: true, say: 'The camera and the object go up together.', dur: 4.7, ok: true, end: 'Success', label: 'Our method on Camera Alignment: the camera and the object go up together until the two are in line.', marks: [
         { path: [[0, 36.2, 79.8], [3.6, 35.4, 79.8], [4, 35.2, 75.6], [4.65, 34.8, 57.8]], box: [5, 91], says: [[0, 'object'], [3.7, 'object goes up', 'ok']] },
         { path: [[0, 56.7, 46.7], [1.45, 57.6, 47], [2, 57.2, 44.3], [3.2, 57.6, 44.5], [3.7, 57.6, 40.3], [3.95, 57.4, 33.6], [4.2, 57.2, 23.3], [4.35, 57.2, 18.9], [4.65, 57.5, 16.4]], box: [93, 91], says: [[0, 'camera'], [3.7, 'camera goes up', 'ok']] }] }] },
-    'pair-stack': { rate: 3, note: '3× speed', times: false, sides: [
-      { ...clip('stack-dp'), who: 'Decentralized-DP', sub: 'trained from scratch', say: 'Green misses blue. Red is never placed.', dur: 44.05, ok: false, end: 'Failed', events: [[15.25, 'blue placed', BLUE], [23, 'green misses blue', GREEN], [44, 'red never placed', RED]], label: 'Decentralized-DP on Three Robots Stack Cube: the blue cube is placed late, the green cube misses it, the red cube is still held when the episode ends.' },
-      { ...clip('stack-ours'), who: 'Ours', sub: 'with the shared Brain', ours: true, say: 'Each cube goes on the last one.', dur: 17.9, ok: true, end: 'Success', events: [[7.25, 'blue placed', BLUE], [12.55, 'green on blue', GREEN], [17.85, 'red on green', RED]], label: 'Our method on Three Robots Stack Cube: blue on the target, green on blue, red on green, done in 17.9 seconds.' }] },
     'pair-ahead': { note: 'real time', times: false, sides: [
       { ...clip('two-h0'), who: 'Trained on the present scene', sub: '', say: 'Both robots grasp their cubes, then stop.', dur: 12, ok: false, end: 'Nothing placed', events: [[2.05, 'both cubes held'], [11.9, 'still held']], label: 'A team whose Brain was trained on the present scene, on Two Robots Stack Cube: both robots grasp their cubes, then hold still where they are.' },
-      { ...clip('two-ours'), who: 'Trained to look 0.4 s ahead', sub: 'ours', ours: true, say: 'Blue goes down first, then green on top.', dur: 9.3, ok: true, end: 'Success', events: [[4.8, 'blue placed', BLUE], [9.2, 'green on blue', GREEN]], label: 'Our method on Two Robots Stack Cube, from the same start: one robot puts the blue cube on the target, the other stacks the green cube on it.' }] },
+      { ...clip('two-ours'), who: 'Trained to look 0.4 s ahead', sub: 'ours', ours: true, say: 'Green is lifted into position while blue is still being placed.', dur: 9.3, ok: true, end: 'Success', events: [[4.8, 'blue placed', BLUE], [9.2, 'green on blue', GREEN]], label: 'Our method on Two Robots Stack Cube, from the same start: one robot puts the blue cube on the target, the other stacks the green cube on it.' }] },
     'clip-photo': { note: 'real time', clock: false, sides: [
       { ...clip('photo-groot'), who: 'Two GR00T N1.7 + two diffusion policies', sub: '', ours: true, dur: 9.35, ok: true, end: 'Success', events: [[4.65, 'camera up'], [6.6, 'object in line'], [9.3, 'shutter']], label: 'Four robots on Take Photo: two raise the camera, one brings the object in line with it, the fourth reaches the shutter.' }] },
   };
@@ -436,7 +432,7 @@ figure.full > figcaption, figure.ctl > figcaption { max-width: none; display: fl
 
   /* ================= hero tiles: from the same arrays ================= */
   const tile = (label, from, to, foot) => `<div class="tile"><div class="label">${label}</div><div class="num">${f1(from)}%<span class="arrow">→</span><span class="to" data-from="${from}" data-to="${to}">${f1(to)}%</span></div><div class="foot">${foot}</div></div>`;
-  $('tiles').innerHTML = tile('RoboFactory, average of six tasks', MAIN[0].avg, OURS.avg, `best published method (${MAIN[0].name}) → ours`) +
+  $('tiles').innerHTML = tile('RoboFactory, average of six tasks', MAIN[0].avg, OURS.avg, `best published baseline (${MAIN[0].name}) → ours`) +
     tile('Same tasks, same pretrained policy', SAME.avg, OURS.avg, 'without the Brain → with the Brain') + tile('RoboTwin 2.0, four bimanual tasks', TW.same[4], TW.ours[4], 'pretrained, no Brain → ours');
   if (MOTION) { // the second number climbs from the first
     const tos = [...document.querySelectorAll('#tiles .to')], D = 1100; let T0 = 0;
@@ -448,8 +444,8 @@ figure.full > figcaption, figure.ctl > figcaption { max-width: none; display: fl
   window.PAPER = {};
   {
     const top = window.LookAhead.build($('clip-hero'));
-    window.PAPER['clip-hero'] = window.PairedRollouts.mount(top.screen, { motion: MOTION, bare: true, hold: 0, rest: 12.51, onpaint: top.paint, sides: [{ ...clip('look-ahead'), dur: 16.6, ok: true, end: '',
-      label: 'Three robot arms at one table, two raising a camera and the third an object. The recording stops several times: blue figures show where all three robots, the camera and the object will be 0.4 seconds later, then each robot moves there.' }] });
+    window.PAPER['clip-hero'] = window.PairedRollouts.mount(top.screen, { motion: MOTION, bare: true, hold: 0, rest: 6.466, onpaint: top.paint, sides: [{ ...clip('look-ahead'), dur: 17.85, ok: true, end: '',
+      label: 'Three robot arms at one table stack three cubes in turn, first slowly, then fast, then slowly again. Where it is slow, a blue copy of the arms moves on to where they will be 0.4 seconds later, then the arms move there.' }] });
   }
   if (LESS && !q.has('t') && q.get('motion') !== '1') {
     const b = MOTION ? $('less-motion') : document.querySelector('#clip-hero .pr-toggle');
@@ -482,7 +478,7 @@ figure.full > figcaption, figure.ctl > figcaption { max-width: none; display: fl
     host.innerHTML = labels.map(l => `<button type="button" class="tbtn">${l}</button>`).join(' ');
     host.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => draw(i))); draw(0);
   };
-  const SERIES = { pub: { name: `${MAIN[0].name}, best published average`, color: 'var(--other)' }, same: { name: 'Same pretrained policy, no Brain', color: 'var(--same)', dec: true }, ours: { name: 'Ours', color: 'var(--ours)', ours: true, dec: true } };
+  const SERIES = { pub: { name: `${MAIN[0].name}, best published baseline`, color: 'var(--other)' }, same: { name: 'Same pretrained policy, no Brain', color: 'var(--same)', dec: true }, ours: { name: 'Ours', color: 'var(--ours)', ours: true, dec: true } };
   const b = (s, v, avg, sd) => ({ ...s, v, text: val(v, s.dec || avg) + (sd ? ` ± ${f1(sd)}` : '') });
 
   // RoboFactory: every method's average, by task (the tasks where the Brain adds most first), or the full table. Each view has its own heading and caption
