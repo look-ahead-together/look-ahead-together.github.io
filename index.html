@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Look Ahead Together, Act Locally</title>
+<meta name="description" content="A shared predictive Brain looks ahead for a whole robot team and guides each robot's own policy. ICLR 2027.">
+<link rel="canonical" href="https://look-ahead-together.github.io/">
+<!-- What a shared link shows. The picture is made by make-card.mjs from the animation at the top of the page. -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://look-ahead-together.github.io/">
+<meta property="og:title" content="Look Ahead Together, Act Locally">
+<meta property="og:description" content="A shared predictive Brain looks ahead for a whole robot team and guides each robot's own policy. ICLR 2027.">
+<meta property="og:image" content="https://look-ahead-together.github.io/media/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Three robot arms at one table under one shared Brain; blue figures show where they will be 0.4 seconds later.">
+<meta name="twitter:card" content="summary_large_image">
+<!-- The icon: one Brain joined to three robots, in the paper's robot colours. The PNGs are for browsers without SVG icons and for a phone's home screen. -->
+<link rel="icon" href="media/icon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='.6' y='.6' width='30.8' height='30.8' rx='7' fill='%23fff' stroke='%23d9dee6' stroke-width='1.2'/%3E%3Cpath d='M16 9.5V23.5M16 15C16 18.5 7.5 16.5 7.5 23.5M16 15C16 18.5 24.5 16.5 24.5 23.5' fill='none' stroke='%23263445' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='9.5' r='4.4' fill='%23263445'/%3E%3Ccircle cx='7.5' cy='23.5' r='3.2' fill='%23087fff'/%3E%3Ccircle cx='16' cy='23.5' r='3.2' fill='%23ff510d'/%3E%3Ccircle cx='24.5' cy='23.5' r='3.2' fill='%239327e5'/%3E%3C/svg%3E" type="image/svg+xml">
+<link rel="apple-touch-icon" href="media/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* One reading column (72ch); figures widen to 1100px. Dark-first; light under the viewer's choice.
+   One colour per meaning on every chart: --ours with our Brain, --same the same pretrained policy without it, --other the rest. */
+:root {
+  color-scheme: dark;
+  --bg: #0f1317; --surface: #161c23; --surface-2: #1d2530; --line: #2a3340;
+  --fg: #e8ecf1; --muted: #9aa7b6; --faint: #6b7686;
+  --accent: #e8742f; --accent-ink: #ffd9c2;
+  --other: #7f8b99; --same: #3987e5; --ours: #d95926; --ours-2: #ffb48f;
+  --ok: #3fb68b; --bad: #e5645a;
+  --font-display: "Manrope", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  --col: 72ch; --wide: 1100px;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #f7f6f3; --surface: #ffffff; --surface-2: #efede8; --line: #d9d5cc;
+    --fg: #141516; --muted: #5b6168; --faint: #8a9099; --accent: #d4581f; --accent-ink: #7a2d0a;
+    --other: #8a94a0; --same: #2a78d6; --ours: #eb6834; --ours-2: #9c3a12; --ok: #12805c; --bad: #c5352b;
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f7f6f3; --surface: #ffffff; --surface-2: #efede8; --line: #d9d5cc;
+  --fg: #141516; --muted: #5b6168; --faint: #8a9099; --accent: #d4581f; --accent-ink: #7a2d0a;
+  --other: #8a94a0; --same: #2a78d6; --ours: #eb6834; --ours-2: #9c3a12; --ok: #12805c; --bad: #c5352b;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 56px; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+a { color: inherit; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+p { margin: 0; }
+img { max-width: 100%; height: auto; display: block; }
+.col { max-width: var(--col); margin-inline: auto; }
+.wide { max-width: var(--wide); margin-inline: auto; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.muted { color: var(--muted); } .small { font-size: 14px; }
+nav.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: color-mix(in oklab, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding-inline: max(16px, env(safe-area-inset-left, 0px)); }
+nav.top .wide { display: flex; align-items: center; gap: 18px; padding-block: 10px; overflow-x: auto; scrollbar-width: none; }
+nav.top .brand { font-family: var(--font-display); font-weight: 800; white-space: nowrap; }
+nav.top a { text-decoration: none; font-size: 14px; color: var(--muted); white-space: nowrap; }
+nav.top a:hover, nav.top a:focus-visible { color: var(--fg); }
+
+/* ---- hero: the title across, then words on the left and one rollout on the right ---- */
+header.hero { padding-block: 40px 20px; }
+header.hero .eyebrow { font-size: 18px; font-weight: 500; letter-spacing: .06em; line-height: 1.3; }
+header.hero h1 { font-size: clamp(38px, 6.4vw, 76px); font-weight: 800; letter-spacing: -0.02em; line-height: 1; margin-top: 10px; }
+header.hero h1 em { font-style: normal; color: var(--accent); }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) 580px; column-gap: 44px; margin-top: 20px; }
+.hero-grid > * { grid-column: 1; } .hero-grid > .hero-clip { grid-column: 2; grid-row: 1 / span 9; margin: -62px 0 0; }   /* beside the short second line of the title */
+header.hero .sub { font-size: clamp(19px, 2.4vw, 26px); font-weight: 700; line-height: 1.25; max-width: 30ch; }
+header.hero .lede { margin-top: 16px; font-size: 18px; color: var(--muted); }
+.authors { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; }
+.authors .name { font-weight: 600; } .authors sup { color: var(--muted); font-size: .7em; }
+.affil { margin-top: 4px; color: var(--muted); font-size: 14px; }
+.logos { margin-top: 8px; display: flex; align-items: center; gap: 22px; } .logos img { display: block; width: auto; height: 50px; } .logos .nv { height: 30px; } .logos + .buttons { margin-top: 12px; }   /* NVIDIA: at least 15 px high, the height of its n clear on every side */
+.buttons { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { font-family: var(--font-display); font-weight: 700; font-size: 14px; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); text-decoration: none; cursor: pointer; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn:focus-visible, .tbtn:focus-visible, .pr-toggle:focus-visible, .pr-ev button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 30px; }
+.tile { container-type: inline-size; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; min-width: 0; }   /* the number is sized by its tile: at one size it stuck out of it on a tablet */
+.tile .label { font-size: 14px; color: var(--muted); }
+.tile .num { font-family: var(--font-display); font-weight: 800; font-size: clamp(18px, 13.4cqw, 32px); letter-spacing: -0.02em; margin-top: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tile .num .arrow { color: var(--faint); font-weight: 500; margin-inline: 7px; } .tile .num .to { color: var(--accent); }
+.tile .foot { font-size: 13px; color: var(--muted); margin-top: 4px; }
+@media (max-width: 940px) { .hero-grid { grid-template-columns: minmax(0, 1fr); } .hero-grid > .hero-clip { grid-column: 1; grid-row: auto; margin-top: 20px; max-width: 560px; } }
+@media (max-width: 700px) {
+  nav.top .brand { display: none; } header.hero { padding-block: 32px 8px; } .tiles { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 24px; }
+  .tile { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 11px 14px; } .tile .num { grid-column: 2; grid-row: 1 / span 2; font-size: 23px; margin: 0; } .tile .label { font-size: 13px; line-height: 1.35; color: var(--fg); } .tile .foot { font-size: 12px; line-height: 1.35; margin-top: 2px; }
+}
+
+section { padding-block: 60px 20px; border-top: 1px solid var(--line); margin-top: 40px; }
+section .head { display: grid; gap: 10px; margin-bottom: 24px; }
+section h2 { font-size: clamp(26px, 3.6vw, 38px); font-weight: 800; letter-spacing: -0.015em; line-height: 1.15; }
+section h3 { font-size: clamp(22px, 2.6vw, 28px); font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; margin-top: 56px; } section .head + h3 { margin-top: 0; } section h3 + .lead { margin-top: 8px; }
+section .lead { color: var(--muted); font-size: 17px; max-width: 72ch; }
+section .lead b { color: var(--fg); font-weight: 600; } .nw { white-space: nowrap; }
+figure { margin: 24px 0 0; }
+figure .frame { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; overflow-x: auto; }
+figcaption { margin-top: 10px; font-size: 14px; color: var(--muted); max-width: 90ch; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; } .toolbar .spacer { flex: 1; }
+.tbtn { font-family: var(--font-mono); font-size: 12px; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); cursor: pointer; }
+.tbtn[aria-pressed="true"] { color: var(--fg); border-color: var(--accent); background: color-mix(in oklab, var(--accent) 16%, var(--surface-2)); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); }
+.legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+table.data { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+table.data th, table.data td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.data th { color: var(--muted); font-weight: 500; font-size: 13px; } table.data td.num, table.data th.num { text-align: right; } table.data td.num { font-family: var(--font-mono); white-space: nowrap; }
+table.data tr.ours td { color: var(--accent-ink); } table.data tr.ours td.name { font-weight: 600; color: var(--fg); }
+.tablewrap { overflow-x: auto; }
+pre.bib { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; font-family: var(--font-mono); font-size: 13px; line-height: 1.5; overflow-x: auto; margin: 14px 0 0; white-space: pre; }
+footer { border-top: 1px solid var(--line); margin-top: 48px; padding-block: 28px 48px; color: var(--muted); font-size: 14px; }
+footer .wide { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; }
+details.fold { margin-top: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 0 16px; }
+details.fold > summary { cursor: pointer; padding: 12px 0; font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--muted); list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); } details[open] > summary::before { content: "▾ "; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.abstract > p { margin: 0 0 14px; color: var(--muted); max-width: 80ch; } details.fold > .in { padding-bottom: 16px; }
+
+/* ---- rollouts: two recordings on one clock (paired-rollouts.js) ---- */
+.pair-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 12px; } .pair-bar .gap { flex: 1; }
+.pair-clock { font-family: var(--font-mono); font-weight: 500; font-size: 20px; line-height: 1; min-width: 4.4em; font-variant-numeric: tabular-nums; } .pair-note { font-size: 13px; color: var(--muted); }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; } .pair[data-n="1"] { grid-template-columns: minmax(0, 1fr); }
+.pr { display: grid; grid-template: subgrid / minmax(0, 1fr); grid-row: span 4; } .pr > .pr-who { grid-row: 1; } .pr > .pr-say { grid-row: 2; } .pr > .pr-scr { grid-row: 3; } .pr > .pr-ev { grid-row: 4; } .pr-who { font-size: 14px; color: var(--muted); margin-bottom: 8px; } .pr-who b { font-family: var(--font-display); font-weight: 800; font-size: 17px; color: var(--fg); margin-right: 6px; } .pr.ours .pr-who b { color: var(--accent); }
+.pr-scr { position: relative; container-type: inline-size; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: var(--surface-2); }
+.pr-scr video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.pr-scr::after { content: ""; position: absolute; inset: 0; border-radius: 8px; box-shadow: inset 0 0 0 0 transparent; pointer-events: none; transition: box-shadow .3s; }
+.pr.done[data-ok="1"] .pr-scr::after { box-shadow: inset 0 0 0 4px var(--ok); } .pr.done[data-ok="0"] .pr-scr::after { box-shadow: inset 0 0 0 4px var(--bad); }
+.pr-end { position: absolute; right: 12px; top: 12px; font-family: var(--font-display); font-weight: 700; font-size: 14px; line-height: 1; color: #fff; padding: 7px 12px; border-radius: 999px; opacity: 0; transform: translateY(-6px); transition: opacity .25s, transform .25s; } .pr[data-ok="1"] .pr-end { background: var(--ok); } .pr[data-ok="0"] .pr-end { background: var(--bad); } .pr.done .pr-end { opacity: 1; transform: none; }
+.pr-time { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: rgba(255,255,255,.32); } .pr-time i { position: absolute; inset: 0; background: #fff; transform-origin: left; } .pr-time u { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(0,0,0,.5); }
+.pr-ev { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; padding: 0; }
+.pr-ev button { font: inherit; font-size: 14.5px; color: var(--fg); background: none; border: 0; padding: 2px 0; cursor: pointer; opacity: .3; transition: opacity .25s; } .pr-ev li.on button { opacity: 1; }
+.pr-ev i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; } .pr-ev time { font-family: var(--font-mono); font-size: 12px; color: var(--muted); margin-left: 2px; }
+.pr-toggle { position: absolute; right: 10px; bottom: 10px; width: 32px; height: 32px; border-radius: 50%; border: 0; padding: 0; background: rgba(10,12,15,.55); cursor: pointer; opacity: .75; } .pr-toggle:hover { opacity: 1; }
+.pr-toggle::before { content: ""; position: absolute; left: 12px; top: 10px; width: 3px; height: 12px; border-inline: 3px solid #fff; } .pr-toggle[data-on="0"]::before { left: 12px; width: 0; border-inline: 0; border-block: 6px solid transparent; border-left: 10px solid #fff; height: 0; }
+.pr-say { font-size: 17px; line-height: 1.4; margin: -4px 0 10px; }
+.pair + .pair-bar { margin: 12px 0 0; }
+.pr-mk svg { position: absolute; inset: 0; width: 100%; height: 100%; } .pr-mk line { stroke: #fff; stroke-width: 2; vector-effect: non-scaling-stroke; opacity: .85; }
+.pr-mk i { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
+.pr-mk b { position: absolute; transform: translateY(-50%); white-space: nowrap; font: 700 clamp(11.5px, 3.1cqw, 15px)/1 var(--font-display); padding: .5em .7em; border-radius: 8px; background: #fff; color: #141516; transition: background .2s, color .2s; }
+.pr-mk[data-tone="ok"] b, .pr-mk[data-tone="ok"] i { background: var(--ok); color: #fff; } .pr-mk[data-tone="ok"] line { stroke: var(--ok); opacity: 1; } .pr-mk[data-tone="bad"] b, .pr-mk[data-tone="bad"] i { background: var(--bad); color: #fff; } .pr-mk[data-tone="bad"] line { stroke: var(--bad); opacity: 1; }
+@media (max-width: 700px) { .pair { grid-template-columns: minmax(0, 1fr); gap: 16px; } .pr { display: block; } .pr-who { margin-bottom: 6px; } .pr-ev { gap: 2px 14px; margin-top: 6px; } .pr-ev button { font-size: 14px; } .pair-bar { flex-wrap: nowrap; gap: 8px; } .pair-clock { font-size: 18px; min-width: 4em; } .pr-say { font-size: 16px; } .pr-mk b { font-size: 12px; padding: 6px 7px; } }
+
+/* ---- one recording per task (rollout-wall.js) ---- */
+.wl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.wl-one { display: block; min-width: 0; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: zoom-in; } .wl-one:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.wl-scr { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: var(--surface-2); } .wl-scr video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.wl-scr svg { position: absolute; right: 8px; bottom: 8px; width: 26px; height: 26px; padding: 5px; border-radius: 6px; background: rgba(10,12,15,.55); fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: .7; transition: opacity .15s, background .15s; } .wl-one:hover svg, .wl-one:focus-visible svg { opacity: 1; background: rgba(10,12,15,.8); }
+.wl-nm { display: block; margin: 8px 0 0; font-size: 13.5px; line-height: 1.35; color: var(--muted); } .wl-nm b { font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--fg); margin-right: 4px; } .wl-nm span { white-space: nowrap; } .wl-one .wl-nm b { display: block; }
+.wl-big { width: min(1120px, 100vw - 32px, (100dvh - 110px) * 16 / 9 + 32px); max-width: none; padding: 12px 16px 16px; border: 0; border-radius: 12px; background: var(--surface); color: var(--fg); } .wl-big::backdrop { background: rgba(10,12,15,.66); }
+.wl-big video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; background: var(--surface-2); } .wl-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; } .wl-top .wl-nm { margin: 0; }
+@media (max-width: 700px) { .wl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; } .wl-nm { margin-top: 6px; font-size: 12.5px; } .wl-nm b { display: block; font-size: 13.5px; } .wl-scr svg { right: 5px; bottom: 5px; width: 22px; height: 22px; padding: 4px; } .wl-big { padding: 10px 10px 12px; } }
+
+/* ---- the top of the page: one Brain and a policy per robot over the recording (look-ahead.js) ---- */
+.la-top { position: relative; height: 88px; } .la-top > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.la-wire { fill: none; stroke: color-mix(in oklab, #087fff 55%, var(--bg)); stroke-width: 2; }
+.la-brain { position: absolute; left: 50%; top: 0; transform: translateX(-50%); display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 16px; border-radius: 10px; border: 2px solid #087fff; background: color-mix(in oklab, #087fff calc(var(--on, 0) * 100%), #cfe6fd); color: color-mix(in oklab, #fff calc(var(--on, 0) * 100%), #080c49); box-shadow: 0 0 calc(var(--on, 0) * 26px) rgba(8,127,255,.75); font: 800 16px/1 var(--font-display); white-space: nowrap; }
+.la-brain svg { fill: currentColor; stroke: currentColor; stroke-width: 1.4; }
+.la-pol { position: absolute; z-index: 2; bottom: -13px; transform: translateX(-50%) scale(calc(1 + .07 * var(--on, 0))); height: 27px; padding: 0 10px; border-radius: 7px; border: 2px solid var(--c); background: color-mix(in oklab, var(--c) calc(var(--on, 0) * 100%), #fff6d9); color: color-mix(in oklab, #fff calc(var(--on, 0) * 100%), #080c49); font: 700 13px/23px var(--font-display); white-space: nowrap; transition: transform .16s, background .16s, color .16s; }
+.la-scr .pr-scr::before { content: "0.4 s from now"; position: absolute; z-index: 1; left: 12px; bottom: 12px; font: 700 14px/1 var(--font-display); color: #fff; background: #087fff; padding: 8px 12px; border-radius: 8px; opacity: 0; transition: opacity .15s; } [data-tag="1"] .la-scr .pr-scr::before { opacity: 1; }
+.la-ph { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; } .la-ph span { font: 800 17px/1.2 var(--font-display); padding: 8px 0 0; border-top: 4px solid color-mix(in oklab, var(--k) calc(var(--on, 0) * 100%), var(--line)); color: color-mix(in oklab, var(--fg) calc(var(--on, 0) * 100%), var(--faint)); transition: color .16s, border-color .16s; } .la-ph span:first-child { --k: #087fff; } .la-ph span:last-child { --k: var(--accent); }
+@media (max-width: 700px) { .la-top { height: 80px; } .la-brain { height: 36px; font-size: 15px; } .la-pol { font-size: 12px; padding: 0 7px; } .la-ph span { font-size: 15px; } .la-scr .pr-scr::before { font-size: 13px; left: 8px; bottom: 8px; padding: 7px 10px; } }
+
+/* ---- charts: every bar on the same 0 to 100% track, its value beside it ---- */
+.hb { position: relative; height: var(--h, 18px); margin-right: 46px; border-radius: 3px; background: color-mix(in oklab, var(--surface-2) 62%, transparent); }
+.hb i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; min-width: 2px; width: calc(var(--v) * 1%); background: var(--c); }
+.hb em { position: absolute; top: 50%; left: calc(var(--v) * 1% + 7px); transform: translateY(-50%); font: 400 12.5px/1 var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; } .hb.ours em { font-weight: 500; }
+.wait .hb { --v: 0 !important; } .motion-ok .hb i { transition: width .7s cubic-bezier(.2,.7,.2,1); } .motion-ok .hb em { transition: left .7s cubic-bezier(.2,.7,.2,1); }
+.bars { display: grid; gap: var(--gap, 15px); } .bars.tight { gap: 8px; }
+.bars > div { display: grid; grid-template-columns: var(--name, 290px) minmax(0, 1fr); column-gap: 22px; align-items: center; }
+.bars .nm { font-size: 13px; line-height: 1.35; color: var(--muted); } .bars .nm b { display: block; font-size: 15px; font-weight: 600; color: var(--fg); } .bars .top { padding-bottom: 14px; border-bottom: 1px solid var(--line); } .bars .top .nm b { font-weight: 700; }
+.bars .vs { display: grid; gap: 3px; }
+.ladder { display: grid; grid-template-columns: 320px repeat(3, minmax(0, 1fr)); gap: 14px 22px; align-items: center; }
+.ladder .hd { font-size: 14px; font-weight: 600; line-height: 1.3; align-self: end; } .ladder .hb { height: 26px; }
+.ladder .nm { font-size: 13px; line-height: 1.35; color: var(--muted); } .ladder .nm b { display: block; font-size: 15px; font-weight: 600; color: var(--fg); } .ladder .nm.ours b { color: var(--accent); font-weight: 700; }
+@media (max-width: 700px) {
+  .bars > div { grid-template-columns: minmax(0, 1fr); row-gap: 5px; } .bars .nm b { display: inline; margin-right: 5px; } .hb { --h: 16px !important; }
+  .ladder { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; } .ladder .hd:first-child { display: none; } .ladder .hd { font-size: 12.5px; } .ladder .nm { grid-column: 1 / -1; margin-top: 8px; } .ladder .nm b { display: inline; margin-right: 5px; } .ladder .hb { height: 20px; margin-right: 38px; } .ladder .hb em { font-size: 12px; left: calc(var(--v) * 1% + 5px); }
+}
+.duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; } .duo > figure { margin: 0; }
+@media (max-width: 900px) { .duo { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- the paper's Figures 1 and 2, moving (figures.js, motion.js) ---- */
+figure.full { margin-inline: min(0px, calc((100% - min(1320px, 100vw - 48px)) / 2)); }
+figure.full > figcaption, figure.ctl > figcaption { max-width: none; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: space-between; }
+.fig-ctl { display: flex; gap: 8px; }
+.fig-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; } .fig-bar .gap { flex: 1; }
+.st-step { position: relative; font-family: var(--font-display); font-weight: 700; font-size: 13.5px; padding: 7px 12px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); cursor: pointer; overflow: hidden; }
+.st-step[aria-pressed="true"] { color: var(--fg); border-color: var(--accent); } .st-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.st-step i { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
+.st-cap { min-height: 1.6em; font-size: 17px; margin-bottom: 12px; } .st-cap b { color: var(--accent); font-family: var(--font-display); }
+.fig-view svg { display: block; width: 100%; height: auto; }
+@media (max-width: 700px) {
+  figure.full .frame, figure.ctl .frame { padding: 10px; } .fig-bar { gap: 6px; } .fig-bar .gap { flex: 1 0 0; margin-inline: -3px; } .st-step { padding: 7px 10px 9px; } .fig-bar .tbtn { padding-inline: 7px; } .st-step .nm { display: none; } .st-cap { min-height: 4.8em; font-size: 15px; text-wrap: pretty; }
+}
+
+/* ---- motion: only under .motion-ok (set by script: no Reduce Motion, or ?motion=1) ---- */
+.motion-ok .reveal { opacity: 0; transform: translateY(14px); transition: opacity .55s ease, transform .55s ease; }
+.motion-ok .reveal.in { opacity: 1; transform: none; }
+</style>
+</head>
+<body id="top">
+
+<nav class="top" aria-label="Sections"><div class="wide">
+  <span class="brand">Look Ahead Together, Act Locally</span>
+  <a href="#problem">Problem</a><a href="#idea">Idea</a><a href="#method">Method</a><a href="#results">Results</a><a href="#ablation">Ablation</a><a href="#swap">Swap</a><a href="#bibtex">BibTeX</a>
+</div></nav>
+
+<header class="hero"><div class="wide">
+  <div class="eyebrow">ICLR 2027</div>
+  <h1>Look Ahead <em>Together</em>,<br>Act <em>Locally</em></h1>
+  <div class="hero-grid">
+    <p class="sub">Learning a Shared Predictive Brain for Multi-Robot Manipulation</p>
+    <p class="lede">One shared Brain sees what every robot sees, looks ahead for the whole team and guides each robot. Each robot still acts with its own policy, from its own view.</p>
+    <figure class="hero-clip"><div id="clip-hero"></div>
+    <figcaption>Two robots raise a camera, a third raises an object (simulation, slowed down). Blue: the same recording 0.4 s later, as far ahead as the Brain learns to look.</figcaption></figure>
+    <div class="authors">
+      <span class="name">Yu-Yang Sheng<sup>1</sup></span><span class="name">Chang-Hsun Wu<sup>1</sup></span><span class="name">Kuei-Chun Wang<sup>1</sup></span><span class="name">Hung-Kai Chung<sup>1</sup></span><span class="name">Sheng-Yu Huang<sup>2</sup></span><span class="name">Chi-Pin Huang<sup>2</sup></span><span class="name">Yu-Chiang Frank Wang<sup>1,2</sup></span>
+    </div>
+    <p class="affil"><sup>1</sup> National Taiwan University &nbsp;·&nbsp; <sup>2</sup> NVIDIA</p>
+    <div class="logos"><img src="media/logo-ntu.svg" width="69" height="69" alt="National Taiwan University emblem"><img class="nv" src="media/logo-nvidia.svg" width="109" height="21" alt="NVIDIA logo"></div>
+    <div class="buttons">
+      <a class="btn primary" href="https://openreview.net/forum?id=zt2ptiGCWN">Paper</a>
+      <a class="btn" href="https://github.com/y-y-sheng/Look-Ahead-Together-Act-Locally">Code</a>
+      <a class="btn" href="https://huggingface.co/YuYangSheng/Look-Ahead-Together-Act-Locally">Models</a>
+      <a class="btn" href="https://huggingface.co/datasets/YuYangSheng/Look-Ahead-Together-Act-Locally">Data</a>
+      <a class="btn" href="#bibtex">BibTeX</a>
+    </div>
+  </div>
+  <div class="tiles" id="tiles"></div>
+</div></header>
+
+<section id="problem"><div class="wide">
+  <div class="head"><div class="eyebrow">01 · Problem</div><h2>On its own, a robot has to guess when its teammates are ready.</h2>
+  <p class="lead">Two robots raise a camera while a third raises an object in front of its lens. They must go up together, but each robot sees only its own view.</p></div>
+  <figure><div class="frame" id="pair-lift"></div>
+  <figcaption>Camera Alignment, in real time. The baseline is trained from scratch; its episode goes on to 12.5 s, and the object never leaves the table.</figcaption></figure>
+</div></section>
+
+<section id="idea"><div class="wide">
+  <div class="head"><div class="eyebrow">02 · Idea</div><h2>Share the look-ahead, not the control.</h2>
+  <p class="lead">Separate policies (a) lose track of the team. One joint policy (b) sees everything, but leaves no robot a controller of its own to reuse or replace.</p></div>
+  <figure class="ctl"><div class="frame" id="fig-teaser"></div>
+  <figcaption><span>Three ways to control a robot team, on the same camera task.</span><span class="fig-ctl" id="fig-teaser-ctl"></span></figcaption></figure>
+  <details class="fold abstract"><summary>Abstract</summary>
+  <p>Multi-robot manipulation requires robots to coordinate their actions while reliably performing their individual operations. Existing approaches often face a trade-off between decentralized policies that preserve per-robot controllers but lack global coordination context, and centralized policies that model team interactions but tightly couple coordination with joint action generation.</p>
+  <p>In this paper, we introduce a multi-robot manipulation framework built on the principle of <i>Look Ahead Together, Act Locally</i>. Our method separates coordination from control through a shared predictive <i>Brain</i> and individual <i>Action Experts</i>. Given all robots' observations and a language instruction, the Brain learns a shared prediction of the collaborative future through alignment with future multi-view 3D features, and derives corresponding guidance for each Action Expert. The frozen Brain then guides independently adapted single-robot policies, enabling coordinated action while preserving their modularity.</p>
+  <p>Experiments on RoboFactory and bimanual tasks in RoboTwin 2.0 demonstrate 86.8% and 73.5% average success rates, respectively, consistently outperforming decentralized and centralized baselines while preserving a modular interface that enables individual experts to be replaced without retraining the Brain or other controllers.</p>
+  </details>
+</div></section>
+
+<section id="method"><div class="wide">
+  <div class="head"><div class="eyebrow">03 · Method</div><h2>One Brain learns to look 0.4 s ahead, then guides each robot's own policy.</h2>
+  <p class="lead">The <b>Brain</b> is a small vision-language model that reads every robot's view. It learns to predict the scene's 3D features 0.4 s ahead, then it is frozen. Each robot's <b>Action Expert</b>, a diffusion policy pretrained on single-robot tasks, learns to use its guidance.</p></div>
+  <figure class="full"><div class="frame" id="fig-method"></div></figure>
+</div></section>
+
+<section id="results"><div class="wide">
+  <div class="head"><div class="eyebrow">04 · Results</div><h2>Ahead of separate and joint policies on two benchmarks.</h2></div>
+  <h3>RoboFactory</h3>
+  <p class="lead">Six tasks, two to four robots: <b>86.8%</b> on average, ahead of every published method on each task. The Brain adds most when cubes are stacked in turn: <span class="nw">7.3% → 80.8%</span> with two robots, <span class="nw">43.9% → 85.4%</span> with three.</p>
+  <figure>
+    <div class="toolbar"><div class="legend" id="main-legend"></div><span class="spacer"></span><span id="main-tabs"></span></div>
+    <div class="frame"><div id="main-chart"></div><div id="main-table" class="tablewrap" hidden></div></div>
+    <figcaption id="main-say">Ours and the two blue bars: three training runs, 300 episodes per task each.</figcaption>
+  </figure>
+  <figure class="ctl"><div class="frame" id="wall-tasks"></div>
+  <figcaption><span>Ours on all six tasks, one selected successful episode each (simulation, real time). Numbers: success rate without the Brain → with it. Click one to enlarge it.</span><span class="fig-ctl" id="wall-tasks-ctl"></span></figcaption></figure>
+  <figure><div class="frame" id="pair-stack"></div>
+  <figcaption>Three Robots Stack Cube: green goes on blue, then red on green. Two complete episodes at the same elapsed time. This baseline is trained from scratch; the blue bars above are pretrained.</figcaption></figure>
+  <h3>RoboTwin 2.0</h3>
+  <p class="lead">Four tasks, two arms treated as two robots: <b>73.5%</b> on average. The Brain helps on every task, most on Handover Block: <span class="nw">42% → 77%</span>.</p>
+  <figure>
+    <div class="toolbar"><div class="legend" id="tw-legend"></div></div>
+    <div class="frame"><div id="tw-chart"></div></div>
+    <figcaption>Success rate (%), one training run per method, 100 episodes per task in the clean setting. Same demonstrations and evaluation seeds for all three methods.</figcaption>
+  </figure>
+  <details class="fold"><summary>Compute: the Brain takes 72 ms of a 599 ms update</summary><div class="in">
+    <div class="tablewrap" id="lat-table"></div>
+    <p class="small muted" style="margin-top:12px">Four-robot Take Photo on one NVIDIA H200, medians over 50 updates. GauDP and CLS-DP are timed with random weights (CLS-DP from an approximate reconstruction). Action horizon is 16 for ours and 8 for the other two.</p>
+  </div></details>
+</div></section>
+
+<section id="ablation"><div class="wide">
+  <div class="head"><div class="eyebrow">05 · Ablation</div><h2>For stacking, seeing every view is not enough. The Brain has to look ahead.</h2>
+  <p class="lead">Trained on the present scene, a Brain that sees every view stacks two cubes in 10% of episodes. Trained to look 0.4 s ahead, 80.8%. On Lift Barrier, Place Food and Camera Alignment the two are within 2 points.</p></div>
+  <figure><div class="frame"><div class="ladder" id="abl-ladder"></div></div>
+  <figcaption>Success rate (%). Three training runs of 300 episodes per task; the Brain trained on the present scene, 100 episodes per task.</figcaption></figure>
+  <figure><div class="frame" id="pair-ahead"></div>
+  <figcaption>Two Robots Stack Cube, from the same start: blue goes on the target, then green on blue. Without the look-ahead, the episode goes on to 25 s and neither cube is ever placed.</figcaption></figure>
+  <details class="fold"><summary>All nine variants, task by task</summary><div class="in">
+    <div class="toolbar" id="abl-tabs"></div>
+    <p id="abl-what" style="margin:14px 0 16px"></p>
+    <div id="abl-chart"></div><div id="abl-table" class="tablewrap" hidden></div>
+    <p class="small muted" style="margin-top:14px">Rows with ± are means over three training runs, 300 episodes per task each. All other rows: 100 episodes per task.</p>
+  </div></details>
+</div></section>
+
+<section id="swap"><div class="wide">
+  <div class="head"><div class="eyebrow">06 · Swap a policy</div><h2>Swap in a new policy. The Brain stays frozen.</h2>
+  <p class="lead">GR00T N1.7 takes the place of the diffusion policies: both of them on Two Robots Stack Cube and Place Food, only the two that hold the camera on Take Photo.</p></div>
+  <div class="duo">
+    <figure><div class="frame" id="clip-photo"></div>
+    <figcaption>Take Photo: two robots raise the camera, one brings the object in line, one presses the shutter.</figcaption></figure>
+    <figure><div class="frame"><div class="legend" id="up-legend" style="margin-bottom:18px"></div><div id="up-chart"></div></div>
+    <figcaption>Success rate (%). Each pair starts from one trained team and uses identical seeds, so it differs from the three-run averages above (Take Photo: 72 here, 78.6 there). 100 episodes on Take Photo, 300 elsewhere.</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="bibtex"><div class="col">
+  <div class="eyebrow">Citation</div><h2 style="margin:10px 0 0">BibTeX</h2>
+  <div class="toolbar" style="margin-top:14px"><button class="tbtn" id="copy-bib">Copy</button><span class="small muted" id="copy-note"></span></div>
+<pre class="bib" id="bib">@inproceedings{sheng2027lookahead,
+  title     = {Look Ahead Together, Act Locally: Learning a Shared
+               Predictive Brain for Multi-Robot Manipulation},
+  author    = {Sheng, Yu-Yang and Wu, Chang-Hsun and Wang, Kuei-Chun and
+               Chung, Hung-Kai and Huang, Sheng-Yu and Huang, Chi-Pin and
+               Wang, Yu-Chiang Frank},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2027}
+}</pre>
+</div></section>
+
+<footer><div class="wide"><span>Project page for the ICLR 2027 paper. All experiments are in simulation.</span><span>National Taiwan University · NVIDIA · <a href="#top">Back to top</a></span></div></footer>
+
+<script src="figures.js"></script>
+<script src="figure-motion.js"></script>
+<script src="motion.js"></script>
+<script src="paired-rollouts.js"></script>
+<script src="rollout-wall.js"></script>
+<script src="look-ahead.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id), f1 = (v) => (Math.round(v * 10) / 10).toFixed(1), clamp = (v) => Math.max(0, Math.min(1, v));
+  // Motion: on unless the system asks for less; ?motion=1 forces it on, ?t=<ms> freezes the page for a screenshot.
+  const q = new URLSearchParams(location.search);
+  const MOTION = !q.has('t') && (q.get('motion') === '1' || !matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (MOTION) document.documentElement.classList.add('motion-ok');
+  const onFirstView = (node, fn, th) => { if (!MOTION) return; const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); fn(); } }, { threshold: th || 0.3 }); io.observe(node); };
+
+  /* ================= DATA (the paper's tables) ================= */
+  const TASKS = ['Lift Barrier', 'Place Food', 'Two Robots Stack Cube', 'Camera Alignment', 'Three Robots Stack Cube', 'Take Photo'];
+  const ROBOTS = [2, 2, 2, 3, 3, 4];
+  const WHAT = ['Grasp a barrier at both ends and raise it together.', 'One lifts the pot lid, the other puts the food in.', 'One places a cube, the other stacks a second on it.', 'Two raise a camera, one lifts an object in line with it.', 'Three cubes, stacked in turn.', 'Camera Alignment, then a fourth robot presses the shutter.'];
+  const OURS = { v: [97.0, 81.3, 80.8, 97.4, 85.4, 78.6], avg: 86.8, sd: 3.0 };
+  // Table 1 (tables/main.tex). scratch: trained from scratch by the authors; the others are published RoboFactory numbers.
+  const MAIN = [
+    { name: 'CLS-DP', v: [61, 43, 39, 55, 20, 8], avg: 37.7 },
+    { name: 'Decentralized-DP', scratch: true, v: [70, 32, 20, 12, 40, 28], avg: 33.7 },
+    { name: 'GauDP', v: [72, 15, 2, 26, 0, 3], avg: 19.7 },
+    { name: 'Centralized-DP', scratch: true, v: [35, 22, 18, 5, 0, 10], avg: 15.0 },
+    { name: 'DP3 (XYZ+RGB)', v: [31, 25, 1, 18, 0, 11], avg: 14.3 },
+    { name: 'DP3 (XYZ)', v: [30, 21, 1, 3, 0, 9], avg: 10.7 },
+    { name: '3D Dense Policy', v: [28, 18, 0, 0, 0, 7], avg: 8.8 },
+    { name: '2D Dense Policy', v: [3, 2, 0, 0, 0, 9], avg: 2.3 },
+  ];
+  // Table 2 (tables/robotwin.tex), 100 episodes per task. The fifth value is the average.
+  const TW_TASKS = ['Handover Block', 'Put Object Cabinet', 'Place Dual Shoes', 'Lift Pot'];
+  const TW = { gaudp: [52, 40, 24, 96, 53.0], same: [42, 46, 38, 94, 55.0], ours: [77, 62, 56, 99, 73.5] };
+  // Table 3 (tables/ablation.tex). paper: the row's name there.
+  const ABL = [
+    { key: 'h0', name: 'Trained on the present', paper: 'w/o future alignment (H=0)', what: 'The Brain is aligned with 3D features of the current views, not of the views 8 steps ahead.', v: [96, 83, 10, 99, 53, 67], avg: 68.0 },
+    { key: 'frozen', name: 'Brain not trained', paper: 'w/o alignment (frozen VLM)', what: 'Same two-stage pipeline, but the Brain stays at its pretrained vision-language weights.', v: [98.6, 81.1, 6.8, 98.4, 68.4, 83.6], avg: 72.8, sd: 0.8 },
+    { key: 'joint', name: 'Joint training on actions alone', paper: 'w/o alignment (joint training)', what: 'Brain and Experts are trained together on the action loss, with no look-ahead target.', v: [59, 0, 0, 0, 0, 0], avg: 9.8 },
+    { key: 'local', name: 'One view at a time', paper: 'w/o multi-view input', what: 'The Brain sees each robot\'s view separately. The training target is unchanged.', v: [97, 82, 73, 95, 78, 60], avg: 80.8 },
+    { key: 'depth', name: 'Last block only', paper: 'w/o multi-depth', what: 'Alignment and guidance use only the final Brain block, not four depths.', v: [95, 76, 74, 92, 80, 70], avg: 81.2 },
+    { key: 'da3', name: 'Teacher: DA3', paper: 'Alignment w/ DA3', what: 'Depth Anything 3 replaces VGGT as the 3D teacher.', v: [96, 78, 49, 94, 61, 81], avg: 76.5 },
+    { key: 'dino', name: 'Teacher: DINOv2', paper: 'Alignment w/ DINOv2', what: 'Future DINOv2 features, extracted from each view independently, replace VGGT.', v: [98, 82, 79, 98, 67, 79], avg: 83.8 },
+    { key: 'cdp', name: 'Centralized-DP + pretraining', paper: 'Centralized-DP w/ pretraining', what: 'A joint-action Diffusion Policy started from the same pretrained single-robot policy. No Brain.', v: [56.4, 60.2, 5.1, 90.3, 11.7, 33.9], avg: 42.9, sd: 1.0 },
+    { key: 'ddp', name: 'Decentralized-DP + pretraining', paper: 'Decentralized-DP w/ pretraining', what: 'Per-robot Diffusion Policies started from the same pretrained single-robot policy. No Brain.', v: [78.4, 82.2, 7.3, 86.2, 43.9, 73.8], avg: 62.0, sd: 0.8 },
+  ];
+  const abl = (k) => ABL.find(a => a.key === k), SAME = abl('ddp');
+  // Section 4.5, Figure 6(b): paired comparison from one trained base team.
+  const UP = [
+    { task: 'Two Robots Stack Cube', note: 'both policies swapped', base: 75.7, up: 84.7, dec: true },
+    { task: 'Place Food', note: 'both policies swapped', base: 83.3, up: 89.0, dec: true },
+    { task: 'Take Photo', note: 'two of four policies swapped', base: 72, up: 78 },
+  ];
+  // Appendix (tables/latency.tex), ms.
+  const LAT = [
+    { name: 'CLS-DP', brain: '24.08 (local)', act: 463.47, total: 487.84, succ: 37.7 },
+    { name: 'GauDP', brain: '425.03 (shared)', act: 423.17, total: 848.26, succ: 19.7 },
+    { name: 'Ours', ours: true, brain: '72.37 (shared)', act: 526.52, total: 599.15, succ: 86.8 },
+  ];
+  // lift-*, stack-* and photo-groot are the recordings behind the paper's Figures 3, 6 and 7: what is said beside them is what the paper
+  // says, and the seconds here only light it up. The others are new recordings of the paper's own models (NOTES.md).
+  const clip = (name) => ({ src: `media/${name}.mp4`, first: `media/${name}-first.jpg`, last: `media/${name}-last.jpg` });
+  const BLUE = '#2b62b8', GREEN = '#0f8a0f', RED = '#cf1f1f', ALONE = 'Decentralized-DP', TEAM = 'ours';   // the cubes' own colours
+  const ROLLOUTS = {
+    'pair-lift': { note: 'real time', clock: false, hold: 3200, sides: [
+      { ...clip('lift-dp'), who: 'Each robot on its own', sub: ALONE, say: 'The camera goes up. The object stays on the table.', dur: 6, ok: false, end: 'Failed', label: 'Decentralized-DP on Camera Alignment: two robots raise the camera, the third gripper leaves without the object.', marks: [
+        { path: [[0, 36.2, 79.8], [6, 36.9, 80.8]], box: [5, 91], says: [[0, 'object'], [3.4, 'object stays on the table', 'bad']] },
+        { path: [[0, 56.7, 46.7], [1.45, 57.6, 47], [2, 57.2, 42], [2.45, 57.3, 41], [2.85, 57.9, 31.7], [3.25, 58.2, 26.6], [6, 58.8, 27]], box: [93, 91], says: [[0, 'camera'], [2.5, 'camera goes up']] }] },
+      { ...clip('lift-ours'), who: 'Guided by one shared Brain', sub: TEAM, ours: true, say: 'The camera and the object go up together.', dur: 4.7, ok: true, end: 'Success', label: 'Our method on Camera Alignment: the camera and the object go up together until the two are in line.', marks: [
+        { path: [[0, 36.2, 79.8], [3.6, 35.4, 79.8], [4, 35.2, 75.6], [4.65, 34.8, 57.8]], box: [5, 91], says: [[0, 'object'], [3.7, 'object goes up', 'ok']] },
+        { path: [[0, 56.7, 46.7], [1.45, 57.6, 47], [2, 57.2, 44.3], [3.2, 57.6, 44.5], [3.7, 57.6, 40.3], [3.95, 57.4, 33.6], [4.2, 57.2, 23.3], [4.35, 57.2, 18.9], [4.65, 57.5, 16.4]], box: [93, 91], says: [[0, 'camera'], [3.7, 'camera goes up', 'ok']] }] }] },
+    'pair-stack': { rate: 3, note: '3× speed', times: false, sides: [
+      { ...clip('stack-dp'), who: 'Decentralized-DP', sub: 'trained from scratch', say: 'Green misses blue. Red is never placed.', dur: 44.05, ok: false, end: 'Failed', events: [[15.25, 'blue placed', BLUE], [23, 'green misses blue', GREEN], [44, 'red never placed', RED]], label: 'Decentralized-DP on Three Robots Stack Cube: the blue cube is placed late, the green cube misses it, the red cube is still held when the episode ends.' },
+      { ...clip('stack-ours'), who: 'Ours', sub: 'with the shared Brain', ours: true, say: 'Each cube goes on the last one.', dur: 17.9, ok: true, end: 'Success', events: [[7.25, 'blue placed', BLUE], [12.55, 'green on blue', GREEN], [17.85, 'red on green', RED]], label: 'Our method on Three Robots Stack Cube: blue on the target, green on blue, red on green, done in 17.9 seconds.' }] },
+    'pair-ahead': { note: 'real time', times: false, sides: [
+      { ...clip('two-h0'), who: 'Trained on the present scene', sub: '', say: 'Both robots grasp their cubes, then stop.', dur: 12, ok: false, end: 'Nothing placed', events: [[2.05, 'both cubes held'], [11.9, 'still held']], label: 'A team whose Brain was trained on the present scene, on Two Robots Stack Cube: both robots grasp their cubes, then hold still where they are.' },
+      { ...clip('two-ours'), who: 'Trained to look 0.4 s ahead', sub: 'ours', ours: true, say: 'Blue goes down first, then green on top.', dur: 9.3, ok: true, end: 'Success', events: [[4.8, 'blue placed', BLUE], [9.2, 'green on blue', GREEN]], label: 'Our method on Two Robots Stack Cube, from the same start: one robot puts the blue cube on the target, the other stacks the green cube on it.' }] },
+    'clip-photo': { note: 'real time', clock: false, sides: [
+      { ...clip('photo-groot'), who: 'Two GR00T N1.7 + two diffusion policies', sub: '', ours: true, dur: 9.35, ok: true, end: 'Success', events: [[4.65, 'camera up'], [6.6, 'object in line'], [9.3, 'shutter']], label: 'Four robots on Take Photo: two raise the camera, one brings the object in line with it, the fourth reaches the shutter.' }] },
+  };
+  const WALL = [['Lift Barrier', 'barrier-ours'], ['Camera Alignment', 'lift-ours'], ['Place Food', 'food-ours'], ['Two Robots Stack Cube', 'two-ours'], ['Three Robots Stack Cube', 'stack-ours'], ['Take Photo', 'photo-ours']];
+  // Figure 2 step by step: [stage, caption]. The figures are the paper's own elements, converted from the draw.io sources
+  // (figures.js); motion.js says when each element moves.
+  const FIG2 = {
+    stages: [
+      ['Read every view', 'Every robot\'s view and the instruction go into one Brain. Out come guidance tokens G, one set per robot.'],
+      ['Learn to look ahead', 'G is trained to match the 3D features a frozen teacher (VGGT) extracts from the same views 0.4 s later.'],
+      ['Freeze and guide', 'The Brain is frozen. On the robots it needs only the current views.'],
+      ['Act locally', 'Each robot\'s pretrained policy acts from its own view, plus its guidance G.'],
+      ['Inside the adapter', 'Guidance is added as a correction that starts at zero.'],
+    ],
+    rest: '<b>Two stages.</b> First the Brain learns to look ahead. Then it is frozen, and each robot\'s policy learns to use its guidance.',
+  };
+
+  /* ================= hero tiles: from the same arrays ================= */
+  const tile = (label, from, to, foot) => `<div class="tile"><div class="label">${label}</div><div class="num">${f1(from)}%<span class="arrow">→</span><span class="to" data-from="${from}" data-to="${to}">${f1(to)}%</span></div><div class="foot">${foot}</div></div>`;
+  $('tiles').innerHTML = tile('RoboFactory, average of six tasks', MAIN[0].avg, OURS.avg, `best published method (${MAIN[0].name}) → ours`) +
+    tile('Same tasks, same pretrained policy', SAME.avg, OURS.avg, 'without the Brain → with the Brain') + tile('RoboTwin 2.0, four bimanual tasks', TW.same[4], TW.ours[4], 'pretrained, no Brain → ours');
+  if (MOTION) { // the second number climbs from the first
+    const tos = [...document.querySelectorAll('#tiles .to')], D = 1100; let T0 = 0;
+    const step = (now) => { const u = clamp((now - T0) / D), e = 1 - Math.pow(1 - u, 3); tos.forEach(n => { n.textContent = f1(+n.dataset.from + (+n.dataset.to - +n.dataset.from) * e) + '%'; }); if (u < 1) requestAnimationFrame(step); };
+    tos.forEach(n => { n.textContent = f1(+n.dataset.from) + '%'; }); onFirstView($('tiles'), () => { T0 = performance.now() + 250; requestAnimationFrame(step); }, 0.4);
+  }
+
+  /* ================= rollouts and the paper's two figures ================= */
+  window.PAPER = {};
+  {
+    const top = window.LookAhead.build($('clip-hero'));
+    window.PAPER['clip-hero'] = window.PairedRollouts.mount(top.screen, { motion: MOTION, bare: true, hold: 0, rest: 12.51, onpaint: top.paint, sides: [{ ...clip('look-ahead'), dur: 16.6, ok: true, end: '',
+      label: 'Three robot arms at one table, two raising a camera and the third an object. The recording stops several times: blue figures show where all three robots, the camera and the object will be 0.4 seconds later, then each robot moves there.' }] });
+  }
+  window.PAPER['wall-tasks'] = window.RolloutWall.mount($('wall-tasks'), { motion: MOTION, bar: $('wall-tasks-ctl'), clips: WALL.map(([name, file]) => { const k = TASKS.indexOf(name); return { ...clip(file), name, sub: `${ROBOTS[k]} robots · ${f1(SAME.v[k])}% → ${f1(OURS.v[k])}%`, label: WHAT[k] }; }) });
+  Object.entries(ROLLOUTS).forEach(([id, r]) => { window.PAPER[id] = window.PairedRollouts.mount($(id), Object.assign({ motion: MOTION }, r)); });
+  {
+    const base = { motion: MOTION, at: q.has('t') ? +q.get('t') : null, phone: matchMedia('(max-width: 700px)') }, { mount } = window.FigureMotion, { teaser, method } = window.PaperMotion, S = window.PAPER_FIGURES;
+    window.PAPER.teaser = mount($('fig-teaser'), Object.assign({ markup: S.teaser, prefix: 't', view: '0 0 1906 792', build: teaser, controls: $('fig-teaser-ctl'),
+      label: 'Three ways to control a robot team. Decentralized: each robot runs its own policy on its own view; local control, limited team awareness. Centralized joint-action: one policy sees all views and outputs all actions; shared context, coupled control. Ours: a shared predictive Brain sees all views, anticipates future scene outcomes and guides one policy per robot; shared anticipation, modular control.' }, base));
+    window.PAPER.method = mount($('fig-method'), Object.assign({ markup: S.method, prefix: 'm', view: '66 0 1816 828', build: method, stages: FIG2.stages, rest: FIG2.rest, rate: 1.25,
+      label: 'The method in two stages. Stage 1: the shared predictive Brain reads all current views, the instruction and per-view queries; its hidden states at four depths are projected and aligned with features a frozen 3D teacher extracts from the future views. Stage 2: the frozen Brain gives each robot guidance, which enters its Action Expert through residual guidance adapters.' }, base));
+  }
+
+  /* ================= charts ================= */
+  const legend = (id, items) => { $(id).innerHTML = items.map(([c, l]) => `<span><span class="sw" style="background:${c}"></span>${l}</span>`).join(''); };
+  const val = (v, dec) => (Number.isInteger(v) && !dec ? String(v) : f1(v));
+  const bar = (b) => `<div class="hb${b.ours ? ' ours' : ''}" style="--v:${b.v};--c:${b.color}" title="${b.name}: ${b.text}%"><i></i><em>${b.text}</em></div>`;
+  // rows: [{ name, what, top, bars: [{ name, v, text, color, ours }] }]. Drawn again with the same rows, the bars slide to their new values.
+  const bars = (host, rows, cls) => {
+    const key = rows.map(r => r.name).join('|'), all = rows.flatMap(r => r.bars), old = host.querySelectorAll('.hb');
+    if (host.dataset.key === key) { all.forEach((b, i) => { const n = old[i]; n.style.setProperty('--v', b.v); n.style.setProperty('--c', b.color); n.title = `${b.name}: ${b.text}%`; n.lastElementChild.textContent = b.text; }); return; }
+    host.dataset.key = key; host.innerHTML = `<div class="bars ${cls || ''}">${rows.map(r => `<div class="${r.top ? 'top' : ''}"><div class="nm"><b>${r.name}</b>${r.what || ''}</div><div class="vs">${r.bars.map(bar).join('')}</div></div>`).join('')}</div>`;
+  };
+  const growOnce = (host) => { if (!MOTION) return; host.classList.add('wait'); onFirstView(host, () => host.classList.remove('wait'), 0.25); };
+  const tabs = (host, labels, onPick) => {
+    const draw = (cur) => { host.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === cur))); onPick(cur); };
+    host.innerHTML = labels.map(l => `<button type="button" class="tbtn">${l}</button>`).join(' ');
+    host.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => draw(i))); draw(0);
+  };
+  const SERIES = { pub: { name: `${MAIN[0].name}, best published average`, color: 'var(--other)' }, same: { name: 'Same pretrained policy, no Brain', color: 'var(--same)', dec: true }, ours: { name: 'Ours', color: 'var(--ours)', ours: true, dec: true } };
+  const b = (s, v, avg, sd) => ({ ...s, v, text: val(v, s.dec || avg) + (sd ? ` ± ${f1(sd)}` : '') });
+
+  // RoboFactory: every method's average, by task (the tasks where the Brain adds most first), or the full table. Each view has its own heading and caption
+  {
+    const three = (pick, avg) => [b(SERIES.pub, pick(MAIN[0]), avg), b(SERIES.same, pick(SAME), avg), b(SERIES.ours, pick(OURS), avg)];
+    const order = TASKS.map((_, i) => i).sort((i, j) => (OURS.v[j] - SAME.v[j]) - (OURS.v[i] - SAME.v[i]));
+    const byTask = [{ name: 'Average of six tasks', top: true, bars: three(m => m.avg, true) }].concat(order.map(i => ({ name: TASKS[i], what: `${ROBOTS[i]} robots. ${WHAT[i]}`, bars: three(m => m.v[i]) })));
+    const pre = (k) => ({ name: abl(k).name.split(' ')[0], tag: 'same pretraining as ours', s: SERIES.same, v: abl(k).v, avg: abl(k).avg, sd: abl(k).sd, dec: true });
+    const every = [{ name: 'Ours', s: SERIES.ours, ...OURS, dec: true }, pre('ddp'), pre('cdp')].concat(MAIN.map(m => ({ name: m.name, tag: m.scratch ? 'from scratch' : 'published', s: SERIES.pub, v: m.v, avg: m.avg }))).sort((x, y) => y.avg - x.avg);
+    const average = every.map(m => ({ name: m.name, what: m.tag || '', bars: [b({ ...m.s, name: m.name }, m.avg, true, m.sd)] }));
+    $('main-table').innerHTML = '<table class="data"><thead><tr><th>Method</th>' + TASKS.map((t, i) => `<th class="num">${t}<br><span class="muted">${ROBOTS[i]} robots</span></th>`).join('') + '<th class="num">Average</th></tr></thead><tbody>' +
+      every.map(m => `<tr class="${m.name === 'Ours' ? 'ours' : ''}"><td class="name">${m.name}${m.tag ? ` <span class="muted">${m.tag}</span>` : ''}</td>` + m.v.map(v => `<td class="num">${val(v, m.dec)}</td>`).join('') + `<td class="num">${f1(m.avg)}${m.sd ? ' ± ' + f1(m.sd) : ''}</td></tr>`).join('') + '</tbody></table>';
+    const say = [$('main-say').textContent, 'Success rate (%), tasks ordered by what the Brain adds. Ours and the same policy without the Brain: three training runs, 300 episodes per task each.', 'Ours and the two methods with the same pretraining: three training runs, 300 episodes per task each.'];
+    tabs($('main-tabs'), ['All methods', 'By task', 'Table'], (i) => {
+      $('main-table').hidden = i !== 2; $('main-chart').hidden = i === 2; $('main-say').textContent = say[i];
+      if (i === 1) legend('main-legend', [SERIES.pub, SERIES.same, SERIES.ours].map(s => [s.color, s.name])); else $('main-legend').innerHTML = `<b>${i ? 'Success rate on each task (%)' : 'Average success rate over six tasks (%)'}</b>`;
+      if (i < 2) bars($('main-chart'), i ? byTask : average, i ? '' : 'tight'); });
+    growOnce($('main-chart'));
+  }
+  // RoboTwin
+  {
+    const s = [{ ...SERIES.pub, name: 'GauDP', v: TW.gaudp }, { ...SERIES.same, name: 'Pretrained Decentralized-DP, no Brain', v: TW.same }, { ...SERIES.ours, v: TW.ours }];
+    legend('tw-legend', s.map(x => [x.color, x.name]));
+    bars($('tw-chart'), [{ name: 'Average of four tasks', top: true, i: 4 }].concat(TW_TASKS.map((t, i) => ({ name: t, i }))).map(r => ({ ...r, bars: s.map(x => b({ ...x, dec: false }, x.v[r.i], r.i === 4)) }))); growOnce($('tw-chart'));
+  }
+  // What the Brain needs: one thing added per row
+  {
+    const cols = [['Two Robots Stack Cube', m => m.v[2]], ['Three Robots Stack Cube', m => m.v[4]], ['Average of six tasks', m => m.avg]], tint = (p) => `color-mix(in oklab, var(--ours) ${p}%, var(--surface))`;
+    const rows = [
+      { name: 'No Brain', what: 'the pretrained policies on their own', m: SAME, color: 'var(--same)', dec: true },
+      { name: 'A Brain that sees every view', what: 'pretrained, not trained further', m: abl('frozen'), color: tint(38), dec: true },
+      { name: '… trained on the present scene', what: 'same 3D teacher, current views', m: abl('h0'), color: tint(38) },
+      { name: '… trained to look 0.4 s ahead', what: 'ours', m: OURS, color: 'var(--ours)', ours: true, dec: true },
+    ];
+    $('abl-ladder').innerHTML = '<div class="hd"></div>' + cols.map(([c]) => `<div class="hd">${c}</div>`).join('') + rows.map(r => `<div class="nm${r.ours ? ' ours' : ''}"><b>${r.name}</b>${r.what}</div>` + cols.map(([c, pick], i) => bar({ name: `${r.name}, ${c}`, color: r.color, ours: r.ours, v: pick(r.m), text: val(pick(r.m), r.dec || i === 2) })).join('')).join('');
+    growOnce($('abl-ladder'));
+  }
+  // every variant against the full method
+  {
+    $('abl-table').innerHTML = '<table class="data"><thead><tr><th>Variant</th>' + TASKS.map(t => `<th class="num">${t}</th>`).join('') + '<th class="num">Average</th></tr></thead><tbody>' +
+      `<tr class="ours"><td class="name">Ours</td>` + OURS.v.map(v => `<td class="num">${f1(v)}</td>`).join('') + `<td class="num">${f1(OURS.avg)} ± ${f1(OURS.sd)}</td></tr>` +
+      ABL.map(a => `<tr><td class="name">${a.name}<br><span class="muted small">${a.paper}</span></td>` + a.v.map(v => `<td class="num">${val(v, a.sd)}</td>`).join('') + `<td class="num">${f1(a.avg)}${a.sd ? ' ± ' + f1(a.sd) : ''}</td></tr>`).join('') + '</tbody></table>';
+    tabs($('abl-tabs'), ABL.map(a => a.name).concat(['Table']), (i) => {
+      const a = ABL[i]; $('abl-table').hidden = !!a; $('abl-chart').hidden = !a; $('abl-what').hidden = !a; if (!a) return;
+      $('abl-what').innerHTML = `<b>${a.name}.</b> ${a.what} <span class="muted">Average ${f1(a.avg)}${a.sd ? ' ± ' + f1(a.sd) : ''}, ours ${f1(OURS.avg)} ± ${f1(OURS.sd)}.</span>`;
+      const s = { name: a.name, color: /dp$/.test(a.key) ? 'var(--same)' : 'var(--other)', dec: !!a.sd };
+      bars($('abl-chart'), [{ name: 'Average of six tasks', top: true, bars: [b(s, a.avg, true), b(SERIES.ours, OURS.avg, true)] }].concat(TASKS.map((t, k) => ({ name: t, bars: [b(s, a.v[k]), b(SERIES.ours, OURS.v[k])] }))));
+    });
+  }
+  // Experts replaced under the same Brain
+  legend('up-legend', [['var(--ours)', 'Our team'], ['var(--ours-2)', 'With GR00T N1.7, same frozen Brain']]);
+  $('up-chart').style.cssText = '--name:190px;--h:30px;--gap:26px';
+  bars($('up-chart'), UP.map(u => ({ name: u.task, what: u.note, bars: [{ name: 'Our team', v: u.base, text: val(u.base, u.dec), color: 'var(--ours)' }, { name: 'With GR00T N1.7', v: u.up, text: val(u.up, u.dec), color: 'var(--ours-2)', ours: true }] }))); growOnce($('up-chart'));
+  $('lat-table').innerHTML = '<table class="data"><thead><tr><th>Method</th><th class="num">Brain (ms)</th><th class="num">Action generation (ms)</th><th class="num">Total (ms)</th><th class="num">Average success (%)</th></tr></thead><tbody>' +
+    LAT.map(l => `<tr class="${l.ours ? 'ours' : ''}"><td class="name">${l.name}</td><td class="num">${l.brain}</td><td class="num">${l.act.toFixed(2)}</td><td class="num">${l.total.toFixed(2)}</td><td class="num">${f1(l.succ)}</td></tr>`).join('') + '</tbody></table>';
+
+  /* ================= sections rise into view ================= */
+  if (MOTION) {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.08 });
+    document.querySelectorAll('section .head, section figure, section h3, .tile').forEach((n, i) => { n.classList.add('reveal'); if (n.matches('.tile')) n.style.transitionDelay = (i % 3) * 70 + 'ms'; io.observe(n); });
+  }
+
+  /* ================= bibtex copy ================= */
+  $('copy-bib').addEventListener('click', () => {
+    const note = $('copy-note'), pre = $('bib'), done = () => { note.textContent = 'Copied'; setTimeout(() => { note.textContent = ''; }, 1600); };
+    const fallback = () => { const r = document.createRange(); r.selectNodeContents(pre); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); note.textContent = 'Selected: press Ctrl/Cmd+C'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(pre.textContent).then(done, fallback); else fallback();
+  });
+})();
+</script>
+</body>
+</html>
